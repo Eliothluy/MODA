@@ -460,9 +460,6 @@ de deadline, entre outros.
 - Nomes de cenários são perfis de entrada; a viabilidade é fortemente
   dependente da seed (a variância entre seeds domina a diferença entre
   métodos fora do congestionamento).
-- O DDQN é treinado com o reward paper (Eq. 8/12), não com Path C; a comparação
-  mede a transferência reward→KPIs (pesos extraídos re-executados em condições
-  idênticas). Declarar explicitamente no paper.
 - Pesos ótimos não generalizam entre seeds (cross-eval viável ~11–16%) —
   otimização offline de pesos estáticos é insuficiente para deployment;
   motiva adaptação online.
