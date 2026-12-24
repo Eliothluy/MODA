@@ -51,8 +51,10 @@ PAPER_NAME = {
     "DDQN-offline": "MODA-Q",
     "SAC-offline": "MODA-BC",
     "PPO-offline": "MODA-RWR",
+    "RSLAQ DDQN": "RSLAQ DDQN",
     "Best meta (rerun)": "Best meta.",
-    "RSLAQ fixed [0.33,0.40,0.27]": "RSLAQ fixed",
+    "RSLAQ fixed [0.33,0.40,0.27]": "P_STA default",
+    "P_STA default [0.33,0.40,0.27]": "P_STA default",
     "Equal [0.33,0.33,0.33]": "Equal",
 }
 # radio-efficiency CSV uses slightly different labels
@@ -60,12 +62,14 @@ RADIO_NAME = {
     "DDQN-offline": "MODA-Q",
     "SAC-offline": "MODA-BC",
     "PPO-offline": "MODA-RWR",
+    "RSLAQ DDQN": "RSLAQ DDQN",
     "Best meta (rerun)": "Best meta.",
-    "RSLAQ-fixed": "RSLAQ fixed",
+    "RSLAQ-fixed": "P_STA default",
+    "P_STA default": "P_STA default",
     "Equal": "Equal",
 }
-# Fixed display order (proposals first, then references)
-ORDER = ["MODA-Q", "MODA-BC", "MODA-RWR", "Best meta.", "RSLAQ fixed", "Equal"]
+# Fixed display order (proposals first, then DRL baseline, then references)
+ORDER = ["MODA-Q", "MODA-BC", "MODA-RWR", "RSLAQ DDQN", "Best meta.", "P_STA default", "Equal"]
 PROPOSALS = {"MODA-Q", "MODA-BC", "MODA-RWR"}
 
 SCENARIOS = ["low_traffic", "normal", "congestion", "stressed"]
@@ -75,12 +79,13 @@ SLICES = ["eMBB", "URLLC", "MTC"]
 
 # Colorblind-safe (Wong) palette; proposals in blues/greens, references greys/orange
 COLOR = {
-    "MODA-Q":      "#0072B2",   # blue
-    "MODA-BC":     "#009E73",   # green
-    "MODA-RWR":    "#56B4E9",   # light blue
-    "Best meta.":  "#D55E00",   # vermillion
-    "RSLAQ fixed": "#999999",   # grey
-    "Equal":       "#CCCCCC",   # light grey
+    "MODA-Q":        "#0072B2",   # blue
+    "MODA-BC":       "#009E73",   # green
+    "MODA-RWR":      "#56B4E9",   # light blue
+    "RSLAQ DDQN":    "#CC79A7",   # reddish purple (Wong colorblind-safe)
+    "Best meta.":    "#D55E00",   # vermillion
+    "P_STA default": "#999999",   # grey
+    "Equal":         "#CCCCCC",   # light grey
 }
 SLICE_COLOR = {"eMBB": "#0072B2", "URLLC": "#E69F00", "MTC": "#009E73"}
 
@@ -185,7 +190,7 @@ def fig_scores(agg: pd.DataFrame):
     fig, ax = plt.subplots(figsize=(7.16, 2.8))
     grouped_bars(ax, agg, "mean", "std", "Composite score")
     ax.set_ylim(0, 105)
-    ax.legend(ncol=6, loc="upper center", bbox_to_anchor=(0.5, 1.16),
+    ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, 1.22),
               frameon=False, columnspacing=1.0, handletextpad=0.4)
     save(fig, "fig1_composite_score")
 

@@ -231,7 +231,7 @@ def main():
                 if scores:
                     data.append(scores)
                     labels.append(m)
-            ax.boxplot(data, labels=labels, showmeans=True)
+            ax.boxplot(data, tick_labels=labels, showmeans=True)
             ax.set_title(sc)
             ax.set_ylabel("Score Path C")
             ax.tick_params(axis="x", rotation=30)

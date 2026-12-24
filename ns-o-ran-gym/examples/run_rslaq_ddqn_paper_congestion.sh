@@ -16,7 +16,8 @@
 # Usage:  bash examples/run_rslaq_ddqn_paper_congestion.sh
 set -Eeuo pipefail
 
-REPO_ROOT="${REPO_ROOT:-/home/eliothluy/Documentos/artigo_jussi}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 GYM_DIR="${GYM_DIR:-${REPO_ROOT}/ns-o-ran-gym}"
 RUNNER="${GYM_DIR}/examples/run_all_scenarios.sh"
 

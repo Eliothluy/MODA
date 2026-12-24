@@ -20,6 +20,13 @@ run_meta_parallel*.log
 # Logs de execução de meta-heurística (por par)
 .meta_*.log
 
+# Artefatos pesados de IPC dentro de models/closedloop_eval/
+models/closedloop_eval/**/RslaqActions.txt
+models/closedloop_eval/**/rslaq-kpms.txt
+models/closedloop_eval/**/rslaq_actions_for_ns3.csv
+models/closedloop_eval/**/stdout
+models/closedloop_eval/**/stderr
+
 # ns-3 build artifacts (já cobertos pelo ns-3-dev/.gitignore, reforçando)
 ns-3-dev/build/
 

@@ -3,7 +3,8 @@
 # with the metaheuristics v2 campaign, which uses 10 seeds everywhere).
 # Same Hyp-set3 protocol; same RUN_TAG so dirs sum into the campaign tree.
 set -Eeuo pipefail
-REPO_ROOT="${REPO_ROOT:-/home/eliothluy/Documentos/artigo_jussi}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 RUNNER="${REPO_ROOT}/ns-o-ran-gym/examples/run_all_scenarios.sh"
 
 echo "=========================================================="

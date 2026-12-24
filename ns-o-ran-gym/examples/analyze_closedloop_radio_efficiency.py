@@ -40,7 +40,8 @@ METHOD_LABELS = {
     "ddqn-offline": "DDQN-offline",
     "sac-offline": "SAC-offline",
     "ppo-offline": "PPO-offline",
-    "rslaq_fixed_033-040-027": "RSLAQ-fixed",
+    "rslaq_ddqn_dynamic": "RSLAQ DDQN",
+    "rslaq_fixed_033-040-027": "P_STA default",
     "equal_033-033-033": "Equal",
     "best_meta_(rerun)": "Best meta (rerun)",
 }

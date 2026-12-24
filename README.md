@@ -17,31 +17,41 @@ fairness max-min entre slices).
 
 ## Visão geral dos resultados (5 cenários × 10 seeds)
 
-Score Path C (média sobre 10 seeds; viável = score ≥ 0; maior é melhor):
+Score Path C (média sobre 10 seeds; viável = score ≥ 0; maior é melhor;
+`RSLAQ DDQN` avaliado **dinamicamente em malha fechada via IPC**, 50% estático
+`[0.3333, 0.4000, 0.2667]` + 50% DDQN, 198 ações, 0 timeouts IPC):
 
-| Cenário | GA | PSO | SA | Híbrida | RSLAQ DDQN |
+| Cenário | GA | PSO | SA | Híbrida | RSLAQ DDQN (dinâmico) |
 |---|---|---|---|---|---|
-| low_traffic | 50.3 (9/10 viável) | 50.4 (9/10) | 53.0 (9/10) | 50.5 (9/10) | 45.6 (9/10) |
-| normal | −101.8 (9/10) | −89.9 (9/10) | −178.5 (8/10) | −142.4 (8/10) | −223.4 (5/10) |
-| congestion | −78.8 (6/10) | −100.8 (5/10) | −98.2 (5/10) | −174.4 (5/10) | **−1871.3 (0/10)** |
-| stressed | −480.3 (5/10) | −555.0 (4/10) | −585.2 (4/10) | −283.9 (5/10) | −485.6 (2/10) |
-| insufficient_resources | −83.8 (7/10) | −99.0 (7/10) | −176.1 (7/10) | −90.0 (7/10) | **−1096.2 (2/10)** |
+| low_traffic | 50.3 (9/10 viável) | 50.4 (9/10) | 53.0 (9/10) | 50.5 (9/10) | 46.5 (9/10) |
+| normal | −101.8 (9/10) | −89.9 (9/10) | −178.5 (8/10) | −142.4 (8/10) | **−391.0 (3/10)** |
+| congestion | −78.8 (6/10) | −100.8 (5/10) | −98.2 (5/10) | −174.4 (5/10) | **−472.9 (0/10)** |
+| stressed | −480.3 (5/10) | −555.0 (4/10) | −585.2 (4/10) | −283.9 (5/10) | −412.2 (0/10) |
+| insufficient_resources | −83.8 (7/10) | −99.0 (7/10) | −176.1 (7/10) | −90.0 (7/10) | **−408.4 (0/10)** |
 
-Wilcoxon pareado (two-sided, n=10), DDQN vs cada meta-heurística — valores-p:
+Wilcoxon pareado (two-sided, n=10), DDQN dinâmico vs cada meta-heurística — valores-p:
 
 | Cenário | vs GA | vs PSO | vs SA | vs Híbrida | Leitura |
 |---|---|---|---|---|---|
-| congestion | **0.027** | **0.004** | **0.020** | **0.027** | DDQN perde de todas |
-| insufficient_resources | **0.037** | **0.037** | **0.037** | **0.037** | DDQN perde de todas |
-| normal | **0.010** | **0.006** | 0.275 | 0.084 | DDQN perde de GA/PSO |
-| low_traffic | 0.285 | 0.238 | 0.152 | 0.285 | empate técnico |
-| stressed | 0.557 | 1.000 | 0.922 | 0.492 | empate técnico |
+| normal | **0.002** | **0.002** | 0.065 | **0.049** | DDQN perde de GA, PSO e Híbrida |
+| insufficient_resources | **0.049** | 0.065 | 0.275 | **0.049** | DDQN perde de GA e Híbrida (0/10 vs 7/10 viável) |
+| congestion | 0.160 | 0.232 | 0.160 | 0.432 | média inferior e 0/10 vs 5–6/10 viável (sem p<0.05) |
+| low_traffic | 0.250 | 0.164 | 0.098 | 0.164 | empate técnico |
+| stressed | 1.000 | 0.695 | 0.695 | 0.322 | empate na média, mas 0/10 vs 4–5/10 viável |
 
-**Conclusão central**: sob o protocolo Path C, as meta-heurísticas offline
-superam o baseline DRL paper-faithful com significância estatística nos
-cenários de sobrecarga (congestion, insufficient_resources, normal) e empatam
-nos demais. A vantagem cresce monotonicamente com a contenção. Otimização
-offline e auditável é competitiva onde importa para SLA.
+**Conclusão central**: sob avaliação **dinâmica real em malha fechada** (50%
+estático + 50% DDQN a cada 10 ms via IPC, corrigindo o antigo rescore estático
+que colapsava a política para um único vetor fixo), o RSLAQ DDQN melhora a média
+em `congestion` (−1871 → −472.9) e `insufficient_resources` (−1096 → −408.4),
+mas permanece **0/10 viável** nos três regimes de contenção (`stressed`,
+`congestion`, `insufficient_resources`). As meta-heurísticas offline superam o
+DDQN com significância estatística (Wilcoxon `p<0.05`) em `normal` (vs GA, PSO e
+Híbrida) e `insufficient_resources` (vs GA e Híbrida), e preservam viabilidade
+muito superior sob sobrecarga. O viés estrutural do DDQN para o scheduler `RR`
+(69–85% dos passos em `normal`, `stressed`, `congestion` e
+`insufficient_resources`) decorre do termo `1/scheduler_cost` do reward paper
+(`RR=1`, `PF/BCQI=2`). Otimização offline e auditável continua competitiva onde
+importa para SLA.
 
 Contra baselines **sem otimização** (comparação pareada por seed, otimização
 vs cada baseline; `v2_opt_vs_baseline_paired.csv`): a melhor meta-heurística
@@ -133,18 +143,22 @@ independentes), então nenhuma variante usa TD-learning — os labels
 
 ### Resultados closed-loop (score v1 composto, média ± std, n=3 seeds)
 
-| Cenário | MODA-Q | MODA-BC | MODA-RWR | Best meta. | RSLAQ fixed | Equal |
-|---|---|---|---|---|---|---|
-| low_traffic | 75,9 ± 30,2 | 74,9 ± 31,8 | **84,1 ± 16,4** | 82,9 ± 18,4 | 83,6 ± 17,3 | 83,7 ± 17,1 |
-| normal | **88,3 ± 8,1** | 86,9 ± 10,0 | 87,1 ± 9,6 | 87,3 ± 9,4 | 87,7 ± 9,8 | 87,9 ± 9,9 |
-| congestion | 75,6 ± 18,8 | **82,6 ± 5,4** | 54,3 ± 44,4 | 61,8 ± 32,9 | 77,2 ± 8,3 | 75,9 ± 6,0 |
-| stressed | 83,0 ± 18,4 | 82,4 ± 14,9 | **83,5 ± 17,0** | 83,6 ± 14,1 | 82,8 ± 18,2 | 84,9 ± 14,8 |
+| Cenário | MODA-Q | MODA-BC | MODA-RWR | RSLAQ DDQN (dinâmico) | Best meta. | P_STA default | Equal |
+|---|---|---|---|---|---|---|---|
+| low_traffic | 75,9 ± 30,2 | 74,9 ± 31,8 | **84,1 ± 16,4** | 78,6 ± 24,5 | 82,9 ± 18,4 | 83,6 ± 17,3 | 83,7 ± 17,1 |
+| normal | **88,3 ± 8,1** | 86,9 ± 10,0 | 87,1 ± 9,6 | 55,5 ± 12,3 | 87,3 ± 9,4 | 87,7 ± 9,8 | 87,9 ± 9,9 |
+| congestion | 75,6 ± 18,8 | **82,6 ± 5,4** | 54,3 ± 44,4 | 7,4 ± 9,5 | 61,8 ± 32,9 | 77,2 ± 8,3 | 75,9 ± 6,0 |
+| stressed | 83,0 ± 18,4 | 82,4 ± 14,9 | 83,5 ± 17,0 | 40,8 ± 18,8 | 83,6 ± 14,1 | 82,8 ± 18,2 | **84,9 ± 14,8** |
 
 Leituras principais: **MODA-BC domina em congestion** (82,6 ± 5,4 — o melhor
 baseline re-otimizado fica em 61,8 ± 32,9); **MODA-RWR é a formulação mais
 estável** (menor divergência entre arquiteturas L1 ≤ 0,097 e degradação OOD
 mínima); MODA-Q colapsa para um vetor fixo entre cenários e é o mais sensível
-à arquitetura — documentado como limitação.
+à arquitetura — documentado como limitação. **`RSLAQ DDQN`** (50% estático +
+50% DDQN em malha fechada via IPC, `appStart=0.4`, 459 passos, 0 timeouts)
+aparece agora separado de **`P_STA default`** (`[0.33, 0.40, 0.27]` estático) e
+fica abaixo das políticas MODA em `normal`, `stressed` e `congestion` pelo viés
+para `RR` induzido por `1/scheduler_cost` no reward paper.
 
 ### Robustez OOD e sensibilidade (resposta a peer review)
 
@@ -166,6 +180,11 @@ cd ns-o-ran-gym
 python3 examples/build_offline_dataset.py            # dataset (parquet)
 python3 examples/train_offline_rl.py                 # treina MODA-Q/BC/RWR (~1s cada; --seeds p/ multi-seed)
 python3 examples/eval_offline_rl_closedloop.py --jobs 6   # malha fechada ns-3 (cache de sidecars)
+python3 examples/eval_ddqn_closedloop.py --ddqn-root <OUT> --ns3-dir ../ns-3-dev \
+    --output-root ../models/closedloop_eval/method=rslaq_ddqn_dynamic \
+    --output-csv ../models/ddqn_moda_dynamic.csv \
+    --scenarios "low_traffic,normal,congestion,stressed" --seeds "1,2,3" --app-start 0.4
+python3 examples/consolidate_ddqn_moda.py --ddqn-csv ../models/ddqn_moda_dynamic.csv
 python3 examples/analyze_closedloop_radio_efficiency.py   # eficiência por slice
 python3 examples/generate_moda_paper_artifacts.py    # figuras + tabelas IEEE
 ```
@@ -316,34 +335,46 @@ Todos gravam na mesma árvore
 (`ddqn_paper_<cenário>_seed<N>/` com `ddqn_best.pt`, `ddqn_training_log.csv`,
 `ddqn_summary.json`). Paralelismo: `DDQN_DRL_JOBS=5`.
 
-### 4. Pipeline pós-treino do DDQN (métrica comparável)
+### 4. Pipeline pós-treino do DDQN (avaliação dinâmica em malha fechada)
 
-O reward paper (escala própria) não é comparável ao score Path C. O pipeline
-extrai a política greedy, re-executa ns-3 standalone e pontua igual às
-meta-heurísticas:
+O reward paper (escala própria) não é comparável ao score v1 nem ao Path C.
+Em vez do antigo rescore estático (que colapsava o DDQN em um único vetor fixo
+com `intraAlgo=PF`), o pipeline corrigido avalia cada checkpoint **`ddqn_best.pt`
+dinamicamente via IPC** a cada 10 ms durante toda a simulação (50% estático
+`[0.3333, 0.4000, 0.2667]` + 50% DDQN + scheduler escolhido dentre `RR/PF/BCQI`),
+pontuando o `summary.csv` real produzido pelo ns-3. O script legado
+`extract_ddqn_weights.py` permanece apenas para diagnóstico de pesos médios.
 
 ```bash
 cd ns-o-ran-gym
 OUT=results_controlled/heuristics_metaheuristics/20260811_rslaq_ddqn_paper/rslaq_ddqn_paper
 
-# a) extrai pesos médios (ação greedy ε=0) por (cenário, seed)
-python3 examples/extract_ddqn_weights.py \
-    --ddqn-root "$OUT" --output "$OUT/ddqn_extracted_weights_ci.csv" \
-    --ns3-dir ../ns-3-dev --eval-episodes 3 \
-    --scenarios "congestion,insufficient_resources"
+# a) orquestrador completo Escopo 2 (50 treinos + evals MODA e v2, máx. 8 cores)
+bash examples/run_scope2_ddqn_orchestrator.sh
+bash examples/status_ddqn_campaign.sh   # monitoramento read-only
 
-# b) re-executa standalone e pontua com Path C (workers paralelos por cenário)
-python3 examples/rescore_ddqn_standalone.py \
-    --weights-csv "$OUT/ddqn_extracted_weights_ci.csv" --ns3-dir ../ns-3-dev \
-    --output-root "$OUT/ddqn_rescored" --output-csv "$OUT/ddqn_scored_v2_congestion.csv" \
-    --sim-time 5 --scenarios "congestion" &
+# b) avaliação dinâmica fechada v2 Path C (appStart=0.5, 5 cenários x 10 seeds)
+.venv/bin/python examples/eval_ddqn_closedloop.py \
+    --ddqn-root "$OUT" --ns3-dir ../ns-3-dev \
+    --output-root "$OUT/ddqn_dynamic_eval" \
+    --output-csv "$OUT/ddqn_scored_v2_dynamic_all.csv" \
+    --sim-time 5.0 --app-start 0.5 --ipc-timeout-ms 2000 --jobs 8 --device cpu
 
-# c) análise unificada + Wilcoxon n=10 + boxplot
-python3 examples/analyze_ddqn_vs_meta.py \
+# c) análise unificada + Wilcoxon n=10 + boxplot (paper_v2_campaign/)
+.venv/bin/python examples/analyze_ddqn_vs_meta.py \
     --meta-csv ../paper_v2_campaign/v2_meta_unified_5scenarios.csv \
-    --ddqn-csv "$OUT/ddqn_scored_v2_all.csv" \
-    --baseline-csv results_controlled/heuristics_metaheuristics_v2/v2_opt_vs_baseline_paired.csv \
+    --ddqn-csv "$OUT/ddqn_scored_v2_dynamic_all.csv" \
     --output-dir ../paper_v2_campaign/
+
+# d) consolidação na matriz MODA (appStart=0.4, score v1, n=3; separa P_STA default)
+.venv/bin/python examples/eval_ddqn_closedloop.py \
+    --ddqn-root "$OUT" --ns3-dir ../ns-3-dev \
+    --output-root ../models/closedloop_eval/method=rslaq_ddqn_dynamic \
+    --output-csv ../models/ddqn_moda_dynamic.csv \
+    --scenarios "low_traffic,normal,congestion,stressed" --seeds "1,2,3" \
+    --sim-time 5.0 --app-start 0.4 --ipc-timeout-ms 2000 --jobs 8 --device cpu
+.venv/bin/python examples/consolidate_ddqn_moda.py \
+    --ddqn-csv ../models/ddqn_moda_dynamic.csv
 ```
 
 ### 5. Análises v2 (meta-heurísticas vs baselines)

@@ -85,6 +85,7 @@ static std::map<uint16_t, uint16_t> g_portToUeId;
 static std::map<uint16_t, SliceType> g_ueToSlice;
 static std::map<uint16_t, uint16_t> g_ueIdToRnti;
 static uint32_t g_indicationPeriodMs = 10;
+static uint32_t g_ipcTimeoutMs = 50;
 static bool g_ipcEnabled = false;
 static bool g_useSliceScheduler = true;
 static const std::array<double, 3> SLA_MIN_MBPS = {50.0, 1.0, 1.0};
@@ -1282,16 +1283,18 @@ KpmAndControlCallback()
         sem_post(g_semMetricsReady);
     }
 
-    // Esperar ação do agente (timeout curto de 50ms para não bloquear a simulação)
+    // Esperar ação do agente (timeout configurável via --ipcTimeoutMs)
     if (g_semControl)
     {
         struct timespec ts;
         clock_gettime(CLOCK_REALTIME, &ts);
-        ts.tv_nsec += 50 * 1000 * 1000; // 50ms
-        if (ts.tv_nsec >= 1000000000)
+        uint64_t timeoutNs = static_cast<uint64_t>(g_ipcTimeoutMs) * 1000000ULL;
+        ts.tv_sec += static_cast<time_t>(timeoutNs / 1000000000ULL);
+        ts.tv_nsec += static_cast<long>(timeoutNs % 1000000000ULL);
+        if (ts.tv_nsec >= 1000000000L)
         {
             ts.tv_sec += 1;
-            ts.tv_nsec -= 1000000000;
+            ts.tv_nsec -= 1000000000L;
         }
         int ret = sem_timedwait(g_semControl, &ts);
         if (ret == 0)
@@ -1460,6 +1463,7 @@ main(int argc, char* argv[])
                  baselineMode);
     cmd.AddValue("intraAlgo", "RR|PF|BCQI", intraAlgo);
     cmd.AddValue("simId", "Simulation UUID for IPC semaphores", simId);
+    cmd.AddValue("ipcTimeoutMs", "IPC sem_timedwait timeout in ms", g_ipcTimeoutMs);
     cmd.AddValue("LogAllMacSlots", "Log every MAC scheduling call (large files)", logAllMacSlots);
     cmd.AddValue("MacLoggingPeriodMs", "MAC logging period in ms (when LogAllMacSlots=false)", macLoggingPeriodMs);
     cmd.Parse(argc, argv);

@@ -150,7 +150,7 @@ echo ""
 if [[ "${BUILD_NS3}" == "1" ]]; then
     echo "[BUILD] Building rslaq-sim..."
     cd "${NS3_DIR}"
-    ./ns3 build rslaq-sim
+    ./ns3 build rslaq-sim -j 8
     echo "[BUILD] Done."
     echo ""
 else
@@ -408,6 +408,11 @@ if [[ "${RUN_RSLAQ_DDQN_PAPER}" == "1" ]]; then
     SIM_TIME="${SIM_TIME}" \
     APP_START="${APP_START}" \
     PERIOD_MS="${PERIOD_MS}" \
+    IPC_TIMEOUT_MS="${IPC_TIMEOUT_MS:-2000}" \
+    TX_POWER="${TX_POWER:-43}" \
+    TDD_PATTERN="${TDD_PATTERN:-D|D|8D|4GB|4U|U|U}" \
+    RLC_MODE="${RLC_MODE:-um}" \
+    DDQN_DEVICE="${DDQN_DEVICE:-auto}" \
     INTERACTION_STEPS="${DDQN_INTERACTION_STEPS:-20000}" \
     EPISODE_STEPS="${DDQN_EPISODE_STEPS:-100}" \
     TRAINING_REPLICATES="${DDQN_TRAINING_REPLICATES:-1}" \

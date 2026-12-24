@@ -1,0 +1,50 @@
+{
+  "status": "ok",
+  "failed": false,
+  "eval_mode": "dynamic_ipc",
+  "cache_key": {
+    "eval_mode": "dynamic_ipc",
+    "checkpoint": "ddqn_best.pt",
+    "checkpoint_mtime": 1797915231.591,
+    "sim_time": 5.0,
+    "app_start": 0.4,
+    "drain_time": 0.2,
+    "period_ms": 10,
+    "p_sta_weights": [
+      0.3333,
+      0.4,
+      0.2667
+    ],
+    "p_sta_static_fraction": 0.5,
+    "include_scheduler": true
+  },
+  "record": {
+    "scenario": "normal",
+    "seed": 2,
+    "method": "rslaq_ddqn",
+    "eval_mode": "dynamic_ipc",
+    "score_v2": 44.457833,
+    "score_v1": 68.392855,
+    "mean_paper_reward": 33.718962,
+    "w_embb": 0.350528,
+    "w_urllc": 0.515468,
+    "w_mtc": 0.134004,
+    "w_embb_std": 0.110117,
+    "w_urllc_std": 0.110802,
+    "w_mtc_std": 0.013988,
+    "sched_rr_pct": 73.42,
+    "sched_pf_pct": 26.36,
+    "sched_bcqi_pct": 0.22,
+    "unique_actions": 3,
+    "num_steps": 459,
+    "urllc_p99_ms": "4.978",
+    "urllc_pdr_pct": "60.000",
+    "min_sla_pct": 25.02,
+    "mean_sla_pct": 63.8957,
+    "ipc_timeouts": 0,
+    "exit_code": 0,
+    "elapsed_s": 323.59,
+    "source": "ns3_ipc",
+    "status": "ok"
+  }
+}

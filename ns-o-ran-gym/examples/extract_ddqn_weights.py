@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Extract the greedy policy weights from trained DDQN checkpoints.
+"""Extract the mean greedy policy weights from trained DDQN checkpoints.
+
+DIAGNOSTIC ONLY: this script is NOT a substitute for closed-loop evaluation!
+Use examples/eval_ddqn_closedloop.py to evaluate trained DDQN policies
+dynamically in closed-loop IPC (50% static + 50% DDQN) and score the real
+summary.csv produced by ns-3.
 
 For each ddqn_paper_<scenario>_seed<N>/ directory, loads ddqn_best.pt (or
 ddqn_final.pt), runs the policy greedily (epsilon=0) for a small number of
 evaluation episodes, and records the mean action (PRB weights) actually
-applied. The output CSV feeds the standalone re-run that produces a v2-Path-C
-score comparable to the meta-heuristics.
+applied across all steps.
 
 Usage:
     python3 examples/extract_ddqn_weights.py \
@@ -112,6 +116,7 @@ def evaluate_run(net, env, num_actions, episodes, ntsr):
         obs, _ = env.reset()
         state = obs.copy()
         ep_prb = np.zeros(3)
+        ep_prb_steps = 0
         ep_steps = 0
         ep_reward = 0.0
         for _ in range(ntsr):
@@ -121,12 +126,14 @@ def evaluate_run(net, env, num_actions, episodes, ntsr):
             ai = info.get("action_info", {})
             prb = ai.get("prb_pct")
             if prb is not None:
-                ep_prb = np.array(prb, dtype=float)
+                ep_prb += np.array(prb, dtype=float)
+                ep_prb_steps += 1
             state = next_obs.copy()
             ep_steps += 1
             if terminated or truncated:
                 break
-        prb_accum += ep_prb
+        if ep_prb_steps > 0:
+            prb_accum += ep_prb / ep_prb_steps
         rewards.append(ep_reward)
         steps_total += ep_steps
     n = max(episodes, 1)

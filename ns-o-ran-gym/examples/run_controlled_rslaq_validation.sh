@@ -14,9 +14,17 @@
 
 set -Eeuo pipefail
 
-REPO_ROOT="${REPO_ROOT:-/home/eliothluy/Documentos/artigo_jussi}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="${REPO_ROOT:-$(cd "${SCRIPT_DIR}/../.." && pwd)}"
 NS3_DIR="${NS3_DIR:-${REPO_ROOT}/ns-3-dev}"
 GYM_DIR="${GYM_DIR:-${REPO_ROOT}/ns-o-ran-gym}"
+if [[ -z "${PYTHON_BIN:-}" ]]; then
+    if [[ -x "${GYM_DIR}/.venv/bin/python" ]]; then
+        PYTHON_BIN="${GYM_DIR}/.venv/bin/python"
+    else
+        PYTHON_BIN="python3"
+    fi
+fi
 
 RUN_TAG="${RUN_TAG:-$(date +%Y%m%d_%H%M%S)}"
 EXPERIMENT_LINE="${EXPERIMENT_LINE:-rslaq_sla_resource_efficiency}"
@@ -29,7 +37,7 @@ read -r -a SEEDS <<< "${SEEDS_INPUT}"
 
 INTERACTION_STEPS="${INTERACTION_STEPS:-20000}"
 EPISODE_STEPS="${EPISODE_STEPS:-100}"
-EPISODES="$(python3 -c "import math; print(math.ceil(${INTERACTION_STEPS}/${EPISODE_STEPS}))")"
+EPISODES="$("${PYTHON_BIN}" -c "import math; print(math.ceil(${INTERACTION_STEPS}/${EPISODE_STEPS}))")"
 
 APP_START="${APP_START:-0.5}"
 PERIOD_MS="${PERIOD_MS:-10}"
@@ -176,7 +184,7 @@ EOF
 
 if [[ "${BUILD_NS3}" == "1" ]]; then
     cd "${NS3_DIR}"
-    ./ns3 build rslaq-sim
+    ./ns3 build rslaq-sim -j 8
 else
     echo "[build] Skipping ns-3 build because BUILD_NS3=${BUILD_NS3}"
 fi
@@ -232,8 +240,14 @@ run_ddqn() {
         step_logging_args+=(--no-step-logging)
     fi
 
+    local out_dir="${OUTPUT_ROOT}/ddqn_${label}_${scenario}_seed${base_seed}${suffix}"
+    if [[ -f "${out_dir}/ddqn_best.pt" && -f "${out_dir}/ddqn_summary.json" ]]; then
+        echo "[SKIP] [DDQN ${label}] already completed: ${out_dir}"
+        return 0
+    fi
+
     echo "[DDQN ${label}] scenario=${scenario} seed=${base_seed} replicate=${replicate} training_seed=${training_seed} reward=${reward_mode}"
-    python3 examples/rslaq_train_ddqn.py \
+    "${PYTHON_BIN}" examples/rslaq_train_ddqn.py \
         --scenario "${scenario}" \
         --episodes "${EPISODES}" \
         --seed "${training_seed}" \
@@ -241,6 +255,11 @@ run_ddqn() {
         --simTime "${SIM_TIME}" \
         --appStart "${APP_START}" \
         --periodMs "${PERIOD_MS}" \
+        --ipcTimeoutMs "${IPC_TIMEOUT_MS:-2000}" \
+        --txPower "${TX_POWER:-43}" \
+        --tddPattern "${TDD_PATTERN:-D|D|8D|4GB|4U|U|U}" \
+        --rlcMode "${RLC_MODE:-um}" \
+        --device "${DDQN_DEVICE:-auto}" \
         --max_steps "${EPISODE_STEPS}" \
         --ntsr "${EPISODE_STEPS}" \
         --observation_mode paper \

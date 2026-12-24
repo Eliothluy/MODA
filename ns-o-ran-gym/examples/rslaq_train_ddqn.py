@@ -76,6 +76,12 @@ def apply_ue_profile(config, scenario, args):
 device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
 
+def resolve_device(device_arg: str) -> torch.device:
+    if device_arg == "auto":
+        return torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    return torch.device(device_arg)
+
+
 def set_seed(seed: int):
     random.seed(seed)
     np.random.seed(seed)
@@ -352,6 +358,9 @@ def evaluate_ddqn_policy(env, agent, args, scenario_list, max_steps, compute_acc
 
 
 def train_ddqn(args):
+    global device
+    device = resolve_device(args.device)
+    print(f"Using device: {device}")
     set_seed(args.seed)
 
     os.makedirs(args.output, exist_ok=True)
@@ -392,6 +401,10 @@ def train_ddqn(args):
         "seed": [args.seed],
         "seed_cycle": [args.seed_cycle],
         "periodMs": [args.periodMs],
+        "ipcTimeoutMs": [args.ipcTimeoutMs],
+        "txPower": [args.txPower],
+        "tddPattern": [args.tddPattern],
+        "rlcMode": [args.rlcMode],
     }
     current_ue_profile = apply_ue_profile(config, scenario_list[0], args)
 
@@ -650,6 +663,17 @@ def main():
                         help="Simulation time in seconds (ntsr=100 + appStart=0.5 needs >=1.5s)")
     parser.add_argument("--appStart", type=float, default=0.5)
     parser.add_argument("--periodMs", type=int, default=10)
+    parser.add_argument("--ipcTimeoutMs", type=int, default=2000,
+                        help="IPC sem_timedwait timeout in ms (passed to rslaq-sim)")
+    parser.add_argument("--txPower", type=float, default=43.0,
+                        help="gNB TX power in dBm (passed to rslaq-sim)")
+    parser.add_argument("--tddPattern", type=str, default="D|D|8D|4GB|4U|U|U",
+                        help="TDD slot pattern (passed to rslaq-sim)")
+    parser.add_argument("--rlcMode", type=str, default="um",
+                        help="RLC mode: um or am (passed to rslaq-sim)")
+    parser.add_argument("--device", type=str, default="auto",
+                        choices=["auto", "cpu", "cuda"],
+                        help="Torch device: auto, cpu, or cuda")
     # Paper: ntsr=100 periodic reset (Algorithm 1, Line 17-19)
     parser.add_argument("--ntsr", type=int, default=100,
                         help="Steps per episode before periodic reset (paper: 100)")
